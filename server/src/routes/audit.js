@@ -25,21 +25,28 @@ router.post('/analyze', async (_req, res) => {
 
   try {
     const aiResults = await analyzeCohortNotesWithGemini(evaluated);
-    const byUid = new Map(aiResults.map((item) => [item.uid, item]));
     const now = new Date();
 
-    for (const doc of docs) {
-      const result = byUid.get(doc.uid);
-      if (!result) continue;
-      doc.aiTriage = {
-        lastAnalyzedAt: now,
-        recommendedStatus: result.recommendedStatus,
-        inferredCheckedDocs: result.inferredCheckedDocs,
-        inferredMissingDocs: result.inferredMissingDocs,
-        summary: result.summary,
-        followUpMessage: result.followUpMessage,
-      };
-      await doc.save();
+    const ops = aiResults.map((result) => ({
+      updateOne: {
+        filter: { uid: result.uid },
+        update: {
+          $set: {
+            aiTriage: {
+              lastAnalyzedAt: now,
+              recommendedStatus: result.recommendedStatus,
+              inferredCheckedDocs: result.inferredCheckedDocs,
+              inferredMissingDocs: result.inferredMissingDocs,
+              summary: result.summary,
+              followUpMessage: result.followUpMessage,
+            },
+          },
+        },
+      },
+    }));
+
+    if (ops.length > 0) {
+      await StudentRecord.bulkWrite(ops);
     }
 
     const updated = (await StudentRecord.find().sort({ rowNumber: 1, uid: 1 }).lean()).map(
@@ -54,7 +61,9 @@ router.post('/analyze', async (_req, res) => {
     if (err instanceof GeminiNotConfiguredError) {
       return res.status(503).json({ error: err.message, code: 'GEMINI_NOT_CONFIGURED' });
     }
-    throw err;
+    return res.status(502).json({
+      error: err?.message || 'Gemini audit request failed.',
+    });
   }
 });
 

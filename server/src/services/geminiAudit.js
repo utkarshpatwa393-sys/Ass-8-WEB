@@ -14,11 +14,14 @@ export function isGeminiConfigured() {
   return Boolean(config.geminiApiKey);
 }
 
-function getClient() {
+function getClient(timeoutMs = 25_000) {
   if (!config.geminiApiKey) {
     throw new GeminiNotConfiguredError();
   }
-  return new GoogleGenAI({ apiKey: config.geminiApiKey });
+  return new GoogleGenAI({
+    apiKey: config.geminiApiKey,
+    httpOptions: { timeout: timeoutMs },
+  });
 }
 
 const proofResultSchema = z.object({
@@ -120,6 +123,9 @@ export async function verifyProofWithGemini({
   const interaction = await ai.interactions.create({
     model: config.geminiModel,
     input: [{ type: 'text', text: prompt }, mediaPart],
+    generation_config: {
+      thinking_level: 'low',
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
@@ -179,15 +185,20 @@ const batchAuditJsonSchema = {
 export async function analyzeCohortNotesWithGemini(evaluatedRecords) {
   const ai = getClient();
 
-  const targets = evaluatedRecords.filter(
-    (r) => r.audit.hasMismatch || Boolean(r.extraNote?.trim()) || r.audit.missingRequiredDocs.length > 0
-  );
+  const targets = evaluatedRecords
+    .filter(
+      (r) => r.audit.hasMismatch || Boolean(r.extraNote?.trim()) || r.audit.missingRequiredDocs.length > 0
+    )
+    .sort((a, b) => {
+      const score = (r) => (r.audit.hasMismatch ? 4 : 0) + (r.extraNote?.trim() ? 2 : 0);
+      return score(b) - score(a);
+    });
 
   if (targets.length === 0) {
     return [];
   }
 
-  const compactInput = targets.slice(0, 30).map((r) => ({
+  const compactInput = targets.slice(0, 15).map((r) => ({
     uid: r.uid,
     rowNumber: r.rowNumber,
     studentName: r.studentName,
@@ -210,12 +221,15 @@ export async function analyzeCohortNotesWithGemini(evaluatedRecords) {
     '3. Write a concise 1-sentence audit summary explaining any spreadsheet mismatch or note conflict.',
     '4. Write a short, polite, direct followUpMessage addressed to the student listing the exact pending documents (if all required docs are present, state no follow-up needed).',
     '',
-    JSON.stringify(compactInput, null, 2),
+    JSON.stringify(compactInput),
   ].join('\n');
 
   const interaction = await ai.interactions.create({
-    model: config.geminiModel,
+    model: 'gemini-3.5-flash-lite',
     input: prompt,
+    generation_config: {
+      thinking_level: 'minimal',
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
