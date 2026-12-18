@@ -92,8 +92,9 @@ Prerequisites: Node.js 20+ and a running MongoDB instance (local `mongod` or Mon
 - **Vercel (Full-Stack Single Project):** The repository includes [vercel.json](./vercel.json) and [api/index.mjs](./api/index.mjs) so importing this repository into Vercel builds `client/dist` and routes `/api/*` to the Express serverless handler on the same domain. Set `MONGODB_URI` (MongoDB Atlas), `GEMINI_API_KEY`, `GEMINI_MODEL`, and `CLIENT_ORIGIN` (`*` or your Vercel domain) in Vercel Environment Variables.
 - **Single-service (Render / Railway):** Build command `npm run install:all && npm run build`, start command `npm start`, with `MONGODB_URI`, `GEMINI_API_KEY`, and `CLIENT_ORIGIN`.
 - **Split deploy (Vercel + Render):** Deploy `client/` on Vercel with `VITE_API_URL` pointing to your Render Express URL, and set `CLIENT_ORIGIN` on the backend to your Vercel domain.
+- **GitHub Repository:** [https://github.com/utkarshpatwa393-sys/Ass-8-WEB](https://github.com/utkarshpatwa393-sys/Ass-8-WEB)
 - **Live URL:** [https://ass-8-web.vercel.app](https://ass-8-web.vercel.app)
-- **Portfolio Domain:** *(add personal developer domain link here)*
+- **Portfolio Domain:** [https://utkarshpatwa.live](https://utkarshpatwa.live)
 
 ## Known Limitations & Future Scope
 
