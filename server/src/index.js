@@ -56,9 +56,17 @@ let connectPromise = null;
 
 export async function connectDatabase() {
   if (mongoose.connection.readyState === 1) return;
+  if (process.env.VERCEL && !process.env.MONGODB_URI) {
+    const err = new Error(
+      'MONGODB_URI is not configured in Vercel Environment Variables.'
+    );
+    err.statusCode = 503;
+    err.code = 'MONGODB_NOT_CONFIGURED';
+    throw err;
+  }
   if (!connectPromise) {
     connectPromise = mongoose
-      .connect(config.mongoUri)
+      .connect(config.mongoUri, { serverSelectionTimeoutMS: 8000 })
       .then(async () => {
         if (config.autoSeed) {
           const res = await ensureSeeded();
