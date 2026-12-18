@@ -1,0 +1,17 @@
+{
+  "name": "docledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cohort document verification and spreadsheet anomaly tracker built with React, Express, MongoDB, and Gemini.",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n server,client -c cyan,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "NODE_ENV=production npm --prefix server start",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
